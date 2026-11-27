@@ -16,6 +16,7 @@ object AppRoutes {
     const val CAREER = "career"
     const val INVESTMENTS = "investments"
     const val NOTIFICATIONS = "notifications"
+    const val LOGIN = "login"
 
     const val NOTE_EDITOR = "note_editor?noteId={noteId}"
     const val TASK_EDITOR = "task_editor?taskId={taskId}"
@@ -71,6 +72,7 @@ object AppRoutes {
         if (route == null) return false
         return route.contains("editor") ||
             route.contains("detail") ||
-            route == NOTIFICATIONS
+            route == NOTIFICATIONS ||
+            route == LOGIN
     }
 }

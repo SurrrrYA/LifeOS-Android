@@ -89,6 +89,22 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Table privileges for authenticated users
+-- RLS still restricts every row to its owner.
+-- ---------------------------------------------------------------------------
+
+grant usage on schema public to authenticated;
+
+grant select, insert, update, delete
+on all tables in schema public
+to authenticated;
+
+grant select on public.holidays to authenticated;
+
+alter default privileges in schema public
+grant select, insert, update, delete on tables to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Shared holidays (read-only for the app)
 -- ---------------------------------------------------------------------------
 

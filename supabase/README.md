@@ -1,7 +1,7 @@
 # Supabase Setup — LifeOS
 
-The Android app is **offline-first**. The cloud database is prepared but not
-activated yet because no Supabase project credentials are configured.
+The Android app is **offline-first**. Cloud sync is optional: the app works
+without an account, and login is only required to synchronize data.
 
 ## 1. Create the project
 
@@ -12,6 +12,13 @@ activated yet because no Supabase project credentials are configured.
    - `02_rls.sql`
    - `03_realtime.sql` (optional)
 
+`02_rls.sql` also grants table privileges to the `authenticated` role. Re-run
+it after pulling changes if you previously applied an older version.
+
+Note: Supabase may show a “destructive operation” warning because the scripts
+use `drop policy if exists` / `drop trigger if exists` so they can be re-run.
+The scripts never drop tables or delete data.
+
 ## 2. Seed holidays (optional)
 
 The Android app seeds Indonesian holidays 2026–2027 locally on first launch.
@@ -20,17 +27,37 @@ Supabase Table Editor or SQL.
 
 ## 3. Credentials
 
-Use only the **Project URL** and **anon/publishable key** in the Android app:
+For the Android app, put the values in `local.properties` (never committed):
 
 ```
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_ANON_KEY=your-anon-or-publishable-key
 ```
+
+They are exposed to Kotlin as `BuildConfig.SUPABASE_URL` and
+`BuildConfig.SUPABASE_ANON_KEY`.
 
 Never put the `service_role` key in the APK. All tables use RLS so a user can
 only read/write their own rows.
 
-## 4. Sync design (next phase)
+Create the single owner account in **Authentication → Users → Add user** and
+enable **Auto Confirm User**. For initial testing, disable **Confirm email** in
+the Email provider settings.
+
+## 4. Sync design
+
+Implemented in the Android app:
+
+- Login email/password through Supabase Auth.
+- Session access/refresh tokens stored encrypted with Android Keystore.
+- Sync for `notes`, `tasks`, `projects`, and `work_items`.
+- Push pending local rows, pull with `updated_at`, last-write-wins conflict
+  handling with a recorded conflict count.
+- WorkManager periodic sync (15 minutes) and manual “Sync sekarang”.
+- Soft deletes via `deleted_at`; local deletes are pushed before cleanup.
+
+The remaining modules are local-first for now and will be added to the same
+sync pipeline in a later step.
 
 The database already contains the columns needed by the offline-first client:
 
@@ -39,13 +66,13 @@ The database already contains the columns needed by the offline-first client:
 - `sync_status` (`SYNCED`, `PENDING`, `DELETED`)
 - `deleted_at` for soft delete
 
-Planned flow:
+Planned flow (already used for the four synced tables):
 
 1. Local change is written to Room with `sync_status = PENDING`.
 2. WorkManager pushes pending rows with PostgREST upsert (`on_conflict=id`).
 3. Pull rows updated after the last sync timestamp.
 4. Resolve conflicts with last-write-wins on `updated_at`, and keep a conflict
-   marker instead of silently overwriting local changes.
+   counter so overwrites are visible to the user.
 5. Soft-deleted rows are pushed with `deleted_at` before local cleanup.
 
 ## 5. Security checklist

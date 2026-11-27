@@ -26,6 +26,8 @@ tetapi belum diaktifkan karena kredensial proyek belum dikonfigurasi.
   cache 60 detik, average price, unrealized/realized P/L, TP/CL.
 - Settings: profil lokal, tema terang/gelap/sistem, kota cuaca, notifikasi,
   backup/restore JSON, hapus data, info sistem.
+- Supabase: login email/password, sesi aman, sync catatan/tugas/proyek/program
+  kerja, status sync, tombol sync manual, WorkManager periodik.
 - Pusat notifikasi + pengingat WorkManager untuk deadline, agenda, interview,
   dan ulang tahun.
 - Light/dark mode, format tanggal Indonesia, mata uang IDR, zona waktu WIB.
@@ -37,7 +39,7 @@ tetapi belum diaktifkan karena kredensial proyek belum dikonfigurasi.
 - Hilt, Room, DataStore, WorkManager
 - OkHttp + kotlinx.serialization
 - Open-Meteo (cuaca & geocoding), Yahoo Finance (harga saham)
-- Supabase schema + RLS siap pakai di folder `supabase/`
+- Supabase Auth + PostgREST (login & sync); schema + RLS di folder `supabase/`
 
 ## Menjalankan
 
@@ -80,7 +82,8 @@ com.lifeos.app/
 - Harga saham berasal dari sumber gratis tidak resmi dan bisa rate-limit.
   Aplikasi memakai fallback harga beli rata-rata jika harga tidak tersedia.
 - Hari libur 2027 dapat berubah sesuai penetapan pemerintah.
-- Supabase belum diaktifkan. Lihat `supabase/README.md` untuk menjalankan
-  schema, RLS, dan rencana sinkronisasi.
+- Supabase sync saat ini mencakup notes, tasks, projects, dan work items.
+  Modul lain tetap local-first dan akan ditambahkan pada tahap berikutnya.
+  Lihat `supabase/README.md` untuk schema, RLS, dan konfigurasi.
 - Tidak ada data dummy pada fitur produksi. Hanya hari libur nasional yang
   di-seed sebagai data referensi.

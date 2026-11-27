@@ -31,9 +31,12 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Upload
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -63,6 +66,7 @@ import com.lifeos.app.core.designsystem.component.LifeOSFilterChipRow
 import com.lifeos.app.core.designsystem.component.LifeOSSwitchRow
 import com.lifeos.app.core.designsystem.component.ScreenTitle
 import com.lifeos.app.core.notification.NotificationScheduler
+import com.lifeos.app.core.util.formatDateTime
 import com.lifeos.app.core.util.initialsOf
 import com.lifeos.app.data.preferences.ThemeMode
 import com.lifeos.app.feature.settings.components.ProfileDialog
@@ -72,13 +76,18 @@ import com.lifeos.app.feature.settings.components.SettingsValueRow
 import com.lifeos.app.feature.settings.components.WeatherCityDialog
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onNavigateLogin: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val session by viewModel.session.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showProfileDialog by remember { mutableStateOf(false) }
     var showCityDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
     val online = remember { hasInternet(context) }
     val notificationGranted = remember {
         Build.VERSION.SDK_INT < 33 ||
@@ -147,6 +156,80 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                         }
                         IconButton(onClick = { showProfileDialog = true }) {
                             Icon(Icons.Outlined.Edit, contentDescription = "Edit profil")
+                        }
+                    }
+                }
+            }
+            item {
+                SettingsSection(title = "Akun Cloud") {
+                    if (session == null) {
+                        SettingsActionRow(
+                            icon = Icons.Outlined.Cloud,
+                            title = "Masuk ke akun cloud",
+                            subtitle = if (viewModel.supabaseConfigured) {
+                                "Untuk sinkronisasi catatan, tugas, proyek, dan program kerja"
+                            } else {
+                                "Supabase belum dikonfigurasi"
+                            },
+                            onClick = onNavigateLogin
+                        )
+                        Text(
+                            text = "Aplikasi tetap bisa dipakai offline tanpa login.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        SettingsValueRow("Email", session?.email ?: "-")
+                        SettingsValueRow("User ID", session?.userId?.take(8) ?: "-")
+                        SettingsActionRow(
+                            icon = Icons.Outlined.Logout,
+                            title = "Keluar dari akun",
+                            subtitle = "Data lokal tetap tersimpan",
+                            onClick = { showLogoutDialog = true }
+                        )
+                    }
+                }
+            }
+            if (session != null) {
+                item {
+                    SettingsSection(title = "Sinkronisasi") {
+                        SettingsValueRow(
+                            "Terakhir sync",
+                            if (preferences.lastSyncAt > 0L) {
+                                formatDateTime(preferences.lastSyncAt)
+                            } else {
+                                "Belum pernah"
+                            }
+                        )
+                        SettingsValueRow("Konflik tercatat", preferences.syncConflictCount.toString())
+                        if (preferences.lastSyncMessage.isNotBlank()) {
+                            Text(
+                                text = preferences.lastSyncMessage,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        if (viewModel.isSyncing) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Menyinkronkan...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else {
+                            SettingsActionRow(
+                                icon = Icons.Outlined.Sync,
+                                title = "Sync sekarang",
+                                subtitle = "Catatan, tugas, proyek, dan program kerja",
+                                onClick = viewModel::syncNow
+                            )
                         }
                     }
                 }
@@ -266,8 +349,18 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             item {
                 SettingsSection(title = "Sistem") {
                     SettingsValueRow("Koneksi", if (online) "Online" else "Offline")
-                    SettingsValueRow("Sinkronisasi", "Lokal aktif • cloud belum aktif")
-                    SettingsValueRow("Backend", "Supabase belum dikonfigurasi")
+                    SettingsValueRow(
+                        "Sinkronisasi",
+                        if (session != null) "Lokal + cloud aktif" else "Lokal aktif • cloud belum login"
+                    )
+                    SettingsValueRow(
+                        "Backend",
+                        if (viewModel.supabaseConfigured) {
+                            "Supabase terkonfigurasi"
+                        } else {
+                            "Supabase belum dikonfigurasi"
+                        }
+                    )
                     SettingsValueRow("Versi aplikasi", BuildConfig.VERSION_NAME)
                     SettingsValueRow("Zona waktu", "WIB (UTC+7)")
                 }
@@ -339,6 +432,19 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 showDeleteDialog = false
             },
             onDismiss = { showDeleteDialog = false }
+        )
+    }
+
+    if (showLogoutDialog) {
+        ConfirmDeleteDialog(
+            title = "Keluar dari akun?",
+            message = "Sinkronisasi akan berhenti. Data lokal tetap tersimpan dan bisa dipakai offline.",
+            confirmLabel = "Keluar",
+            onConfirm = {
+                viewModel.signOut()
+                showLogoutDialog = false
+            },
+            onDismiss = { showLogoutDialog = false }
         )
     }
 }

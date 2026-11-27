@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,6 +32,10 @@ private object Keys {
     val weatherCity = stringPreferencesKey("weather_city")
     val weatherLatitude = doublePreferencesKey("weather_latitude")
     val weatherLongitude = doublePreferencesKey("weather_longitude")
+    val lastSyncAt = longPreferencesKey("last_sync_at")
+    val syncConflictCount = intPreferencesKey("sync_conflict_count")
+    val lastSyncMessage = stringPreferencesKey("last_sync_message")
+    val syncUserId = stringPreferencesKey("sync_user_id")
 }
 
 @Singleton
@@ -53,7 +59,11 @@ class PreferencesRepository @Inject constructor(
                 birthdayNotifications = prefs[Keys.birthdayNotifications] ?: true,
                 weatherCity = prefs[Keys.weatherCity] ?: "Purwokerto",
                 weatherLatitude = prefs[Keys.weatherLatitude] ?: -7.4249,
-                weatherLongitude = prefs[Keys.weatherLongitude] ?: 109.2396
+                weatherLongitude = prefs[Keys.weatherLongitude] ?: 109.2396,
+                lastSyncAt = prefs[Keys.lastSyncAt] ?: 0L,
+                syncConflictCount = prefs[Keys.syncConflictCount] ?: 0,
+                lastSyncMessage = prefs[Keys.lastSyncMessage] ?: "",
+                syncUserId = prefs[Keys.syncUserId] ?: ""
             )
         }
 
@@ -89,6 +99,33 @@ class PreferencesRepository @Inject constructor(
             it[Keys.weatherCity] = city
             it[Keys.weatherLatitude] = latitude
             it[Keys.weatherLongitude] = longitude
+        }
+    }
+
+    suspend fun recordSyncSuccess(at: Long, conflicts: Int, message: String) {
+        context.lifeOSDataStore.edit {
+            it[Keys.lastSyncAt] = at
+            it[Keys.syncConflictCount] = conflicts
+            it[Keys.lastSyncMessage] = message
+        }
+    }
+
+    suspend fun recordSyncError(message: String) {
+        context.lifeOSDataStore.edit {
+            it[Keys.lastSyncMessage] = message
+        }
+    }
+
+    suspend fun setSyncUserId(userId: String) {
+        context.lifeOSDataStore.edit { it[Keys.syncUserId] = userId }
+    }
+
+    suspend fun resetSyncState() {
+        context.lifeOSDataStore.edit {
+            it[Keys.lastSyncAt] = 0L
+            it[Keys.syncConflictCount] = 0
+            it[Keys.lastSyncMessage] = ""
+            it[Keys.syncUserId] = ""
         }
     }
 }

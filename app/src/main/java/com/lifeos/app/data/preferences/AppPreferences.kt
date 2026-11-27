@@ -10,5 +10,9 @@ data class AppPreferences(
     val birthdayNotifications: Boolean = true,
     val weatherCity: String = "Purwokerto",
     val weatherLatitude: Double = -7.4249,
-    val weatherLongitude: Double = 109.2396
+    val weatherLongitude: Double = 109.2396,
+    val lastSyncAt: Long = 0L,
+    val syncConflictCount: Int = 0,
+    val lastSyncMessage: String = "",
+    val syncUserId: String = ""
 )

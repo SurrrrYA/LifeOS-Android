@@ -3,6 +3,7 @@ package com.lifeos.app
 import android.app.Application
 import com.lifeos.app.core.notification.NotificationChannels
 import com.lifeos.app.core.notification.NotificationScheduler
+import com.lifeos.app.data.sync.SyncScheduler
 import com.lifeos.app.data.repository.backup.DataMaintenanceRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ class LifeOSApplication : Application() {
         super.onCreate()
         NotificationChannels.ensure(this)
         NotificationScheduler.schedule(this)
+        SyncScheduler.schedule(this)
         applicationScope.launch {
             maintenanceRepository.seedHolidaysIfEmpty()
         }

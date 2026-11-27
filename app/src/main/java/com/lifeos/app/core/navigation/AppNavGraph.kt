@@ -7,6 +7,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.lifeos.app.feature.auth.LoginScreen
 import com.lifeos.app.feature.birthdays.BirthdayEditorScreen
 import com.lifeos.app.feature.birthdays.BirthdaysScreen
 import com.lifeos.app.feature.calendar.CalendarScreen
@@ -68,7 +69,11 @@ fun AppNavGraph(
             )
         }
         composable(AppRoutes.SETTINGS) {
-            SettingsScreen()
+            SettingsScreen(
+                onNavigateLogin = {
+                    navController.navigate(AppRoutes.LOGIN) { launchSingleTop = true }
+                }
+            )
         }
         composable(AppRoutes.TASKS) {
             TasksScreen(
@@ -125,6 +130,12 @@ fun AppNavGraph(
             NotificationsScreen(
                 onBack = { navController.popBackStack() },
                 onNavigate = { route -> navController.navigate(route) { launchSingleTop = true } }
+            )
+        }
+        composable(AppRoutes.LOGIN) {
+            LoginScreen(
+                onBack = { navController.popBackStack() },
+                onSuccess = { navController.popBackStack() }
             )
         }
 

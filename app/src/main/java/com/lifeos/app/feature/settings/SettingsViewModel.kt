@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lifeos.app.data.auth.SessionRepository
 import com.lifeos.app.data.preferences.AppPreferences
 import com.lifeos.app.data.preferences.PreferencesRepository
 import com.lifeos.app.data.preferences.ThemeMode
@@ -13,6 +14,7 @@ import com.lifeos.app.data.remote.weather.CityResult
 import com.lifeos.app.data.remote.weather.WeatherApi
 import com.lifeos.app.data.repository.backup.BackupFileManager
 import com.lifeos.app.data.repository.backup.DataMaintenanceRepository
+import com.lifeos.app.data.sync.SyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -24,7 +26,9 @@ class SettingsViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val maintenanceRepository: DataMaintenanceRepository,
     private val backupFileManager: BackupFileManager,
-    private val weatherApi: WeatherApi
+    private val weatherApi: WeatherApi,
+    private val sessionRepository: SessionRepository,
+    private val syncManager: SyncManager
 ) : ViewModel() {
 
     val preferences = preferencesRepository.preferences.stateIn(
@@ -32,6 +36,12 @@ class SettingsViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AppPreferences()
     )
+
+    val session = sessionRepository.session
+    val supabaseConfigured: Boolean get() = sessionRepository.configured
+
+    var isSyncing by mutableStateOf(false)
+        private set
 
     var message by mutableStateOf<String?>(null)
     var isBusy by mutableStateOf(false)
@@ -124,5 +134,23 @@ class SettingsViewModel @Inject constructor(
 
     fun clearMessage() {
         message = null
+    }
+
+    fun syncNow() {
+        if (isSyncing) return
+        isSyncing = true
+        viewModelScope.launch {
+            syncManager.sync()
+                .onSuccess { message = it.message }
+                .onFailure { message = it.message ?: "Sinkronisasi gagal" }
+            isSyncing = false
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            sessionRepository.signOut()
+            message = "Berhasil keluar. Data lokal tetap tersimpan."
+        }
     }
 }
