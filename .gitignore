@@ -1,0 +1,42 @@
+# Gradle & build
+.gradle/
+build/
+**/build/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio / IDE
+.idea/
+*.iml
+*.hprof
+.DS_Store
+Thumbs.db
+
+# Local & secrets
+local.properties
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+!.env.example
+
+# APK / bundle
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Logs & temp
+*.log
+*.tmp
+*.swp
+supabase/.temp/
+supabase/.branches/
+
+# OS / tooling
+.vscode/
+.history/
