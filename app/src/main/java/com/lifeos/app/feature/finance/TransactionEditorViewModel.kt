@@ -35,10 +35,30 @@ class TransactionEditorViewModel @Inject constructor(
     var date by mutableStateOf(today().toMillis())
     var amountError by mutableStateOf(false)
     var showDeleteDialog by mutableStateOf(false)
+    var existingExpenseCategories by mutableStateOf<List<String>>(emptyList())
+        private set
+    var existingIncomeCategories by mutableStateOf<List<String>>(emptyList())
+        private set
 
     val isEditing: Boolean get() = transactionId != null
 
     init {
+        viewModelScope.launch {
+            repository.observeAll().collect { transactions ->
+                existingExpenseCategories = transactions
+                    .filter { it.type == TransactionType.EXPENSE }
+                    .map { it.category.trim() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .sorted()
+                existingIncomeCategories = transactions
+                    .filter { it.type == TransactionType.INCOME }
+                    .map { it.category.trim() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .sorted()
+            }
+        }
         if (transactionId != null) {
             viewModelScope.launch {
                 repository.getById(transactionId)?.let { transaction ->

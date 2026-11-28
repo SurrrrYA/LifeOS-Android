@@ -26,12 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lifeos.app.core.designsystem.component.CategoryPicker
 import com.lifeos.app.core.designsystem.component.ConfirmDeleteDialog
 import com.lifeos.app.core.designsystem.component.DatePickerField
 import com.lifeos.app.core.designsystem.component.DetailScaffold
 import com.lifeos.app.core.designsystem.component.LifeOSDropdown
 import com.lifeos.app.core.designsystem.component.LifeOSTextField
 import com.lifeos.app.core.designsystem.component.LoadingState
+import com.lifeos.app.core.util.CategoryPresets
 import com.lifeos.app.core.util.formatDate
 import com.lifeos.app.core.util.label
 import com.lifeos.app.data.local.entity.Priority
@@ -106,10 +108,11 @@ fun TaskEditorScreen(
                     )
                 }
                 item {
-                    LifeOSTextField(
+                    CategoryPicker(
+                        label = "Kategori",
                         value = viewModel.category,
-                        onValueChange = { viewModel.category = it },
-                        label = "Kategori"
+                        options = (CategoryPresets.tasks + viewModel.existingCategories).distinct(),
+                        onValueChange = { viewModel.category = it }
                     )
                 }
                 item {

@@ -38,10 +38,21 @@ class ProjectEditorViewModel @Inject constructor(
     var nameError by mutableStateOf(false)
     var dateError by mutableStateOf(false)
     var showDeleteDialog by mutableStateOf(false)
+    var existingCategories by mutableStateOf<List<String>>(emptyList())
+        private set
 
     val isEditing: Boolean get() = projectId != null
 
     init {
+        viewModelScope.launch {
+            repository.observeAll().collect { projects ->
+                existingCategories = projects
+                    .map { it.category.trim() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .sorted()
+            }
+        }
         if (projectId != null) {
             viewModelScope.launch {
                 repository.getById(projectId)?.let { project ->

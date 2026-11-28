@@ -43,10 +43,21 @@ class NoteEditorViewModel @Inject constructor(
     var lastSavedAt by mutableStateOf<Long?>(null)
         private set
     var showDeleteDialog by mutableStateOf(false)
+    var existingCategories by mutableStateOf<List<String>>(emptyList())
+        private set
 
     val isEditing: Boolean get() = noteId != null
 
     init {
+        viewModelScope.launch {
+            repository.observeAll().collect { notes ->
+                existingCategories = notes
+                    .map { it.category.trim() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .sorted()
+            }
+        }
         if (noteId != null) {
             viewModelScope.launch {
                 repository.getById(noteId)?.let { note ->

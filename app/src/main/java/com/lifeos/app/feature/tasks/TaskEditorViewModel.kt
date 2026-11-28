@@ -47,6 +47,8 @@ class TaskEditorViewModel @Inject constructor(
         private set
     var projects by mutableStateOf<List<ProjectEntity>>(emptyList())
         private set
+    var existingCategories by mutableStateOf<List<String>>(emptyList())
+        private set
 
     val isEditing: Boolean get() = taskId != null
     val createdAt: Long? get() = original?.createdAt
@@ -57,6 +59,15 @@ class TaskEditorViewModel @Inject constructor(
         }
         viewModelScope.launch {
             projectRepository.observeAll().collect { projects = it }
+        }
+        viewModelScope.launch {
+            taskRepository.observeAll().collect { tasks ->
+                existingCategories = tasks
+                    .map { it.category.trim() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .sorted()
+            }
         }
         if (taskId != null) {
             viewModelScope.launch {

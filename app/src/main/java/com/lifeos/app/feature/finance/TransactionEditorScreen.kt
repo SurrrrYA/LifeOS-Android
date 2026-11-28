@@ -23,12 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lifeos.app.core.designsystem.component.CategoryPicker
 import com.lifeos.app.core.designsystem.component.ConfirmDeleteDialog
 import com.lifeos.app.core.designsystem.component.DatePickerField
 import com.lifeos.app.core.designsystem.component.DetailScaffold
 import com.lifeos.app.core.designsystem.component.LifeOSFilterChipRow
 import com.lifeos.app.core.designsystem.component.LifeOSTextField
 import com.lifeos.app.core.designsystem.component.LoadingState
+import com.lifeos.app.core.util.CategoryPresets
 import com.lifeos.app.core.util.formatRupiah
 import com.lifeos.app.core.util.label
 import com.lifeos.app.core.util.parseAmount
@@ -103,11 +105,22 @@ fun TransactionEditorScreen(
                     )
                 }
                 item {
-                    LifeOSTextField(
-                        value = viewModel.category,
-                        onValueChange = { viewModel.category = it },
+                    val isExpense = viewModel.type == TransactionType.EXPENSE
+                    val presetCategories = if (isExpense) {
+                        CategoryPresets.expense
+                    } else {
+                        CategoryPresets.income
+                    }
+                    val usedCategories = if (isExpense) {
+                        viewModel.existingExpenseCategories
+                    } else {
+                        viewModel.existingIncomeCategories
+                    }
+                    CategoryPicker(
                         label = "Kategori",
-                        placeholder = "Makan, Transport, Gaji, ..."
+                        value = viewModel.category,
+                        options = (presetCategories + usedCategories).distinct(),
+                        onValueChange = { viewModel.category = it }
                     )
                 }
                 item {
