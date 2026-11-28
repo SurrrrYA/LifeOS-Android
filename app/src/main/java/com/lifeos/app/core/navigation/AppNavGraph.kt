@@ -1,7 +1,10 @@
 package com.lifeos.app.core.navigation
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -47,10 +50,20 @@ fun AppNavGraph(
         navController = navController,
         startDestination = AppRoutes.HOME,
         modifier = modifier,
-        enterTransition = { EnterTransition.None },
-        exitTransition = { ExitTransition.None },
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { ExitTransition.None }
+        enterTransition = {
+            fadeIn(animationSpec = tween(180)) +
+                scaleIn(initialScale = 0.985f, animationSpec = tween(180))
+        },
+        exitTransition = {
+            fadeOut(animationSpec = tween(120))
+        },
+        popEnterTransition = {
+            fadeIn(animationSpec = tween(160))
+        },
+        popExitTransition = {
+            fadeOut(animationSpec = tween(120)) +
+                scaleOut(targetScale = 0.985f, animationSpec = tween(120))
+        }
     ) {
         composable(AppRoutes.HOME) {
             DashboardScreen(

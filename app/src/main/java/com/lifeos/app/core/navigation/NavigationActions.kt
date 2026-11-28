@@ -1,25 +1,20 @@
 package com.lifeos.app.core.navigation
 
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 
 /**
  * Central navigation policy for top-level destinations.
  *
- * We intentionally do not use saveState/restoreState here: after returning
- * from an editor, restoring a stale tab back stack could turn navigation into
- * a silent no-op. Screens reload from Room and shared caches instead.
+ * Saved tab state is kept so that filters/scroll survive tab switches, but the
+ * destination check in AppShell always reads the live NavController state. That
+ * avoids the stale-callback bug that previously made a tab impossible to open.
  */
 fun NavHostController.navigateTopLevel(route: String) {
-    if (route == AppRoutes.HOME) {
-        val popped = popBackStack(AppRoutes.HOME, inclusive = false)
-        if (!popped) {
-            navigate(AppRoutes.HOME) { launchSingleTop = true }
-        }
-        return
-    }
     navigate(route) {
-        popUpTo(AppRoutes.HOME) { inclusive = false }
+        popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
+        restoreState = true
     }
 }
 
