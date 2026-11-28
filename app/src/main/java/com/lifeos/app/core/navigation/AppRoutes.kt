@@ -70,9 +70,22 @@ object AppRoutes {
 
     fun isFullScreen(route: String?): Boolean {
         if (route == null) return false
-        return route.contains("editor") ||
-            route.contains("detail") ||
-            route == NOTIFICATIONS ||
-            route == LOGIN
+        return route in setOf(
+            NOTE_EDITOR,
+            TASK_EDITOR,
+            WORK_EDITOR,
+            WORK_DETAIL,
+            PROJECT_EDITOR,
+            EVENT_EDITOR,
+            BIRTHDAY_EDITOR,
+            TRANSACTION_EDITOR,
+            LEARNING_EDITOR,
+            CAREER_EDITOR,
+            CAREER_DETAIL,
+            HOLDING_EDITOR,
+            HOLDING_DETAIL,
+            NOTIFICATIONS,
+            LOGIN
+        )
     }
 }

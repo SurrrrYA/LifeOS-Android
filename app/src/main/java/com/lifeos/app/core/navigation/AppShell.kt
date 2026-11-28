@@ -36,17 +36,14 @@ fun LifeOSApp(preferences: AppPreferences) {
 
     fun navigateTo(route: String) {
         scope.launch { drawerState.close() }
-        if (route == currentRoute) return
+        // Read the live destination instead of the captured route state.
+        // The bottom bar callback can be memoized by Compose and otherwise
+        // keep an old currentRoute, which turns navigation into a no-op.
+        if (route == navController.currentDestination?.route) return
         if (route in mainRoutes) {
-            navController.navigate(route) {
-                popUpTo(AppRoutes.HOME) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
+            navController.navigateTopLevel(route)
         } else {
-            navController.navigate(route) {
-                launchSingleTop = true
-            }
+            navController.openScreen(route)
         }
     }
 

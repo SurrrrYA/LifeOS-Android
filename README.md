@@ -49,6 +49,17 @@ tetapi belum diaktifkan karena kredensial proyek belum dikonfigurasi.
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`
 
+Build APK release (R8/minify, ditandatangani dengan debug key untuk testing lokal):
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+APK: `app/build/outputs/apk/release/app-release.apk`
+
+Untuk distribusi nyata, ganti signing config release dengan keystore produksi
+sendiri.
+
 Unit test:
 
 ```powershell

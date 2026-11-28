@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifeos.app.core.util.ImportantDateUi
-import com.lifeos.app.core.util.WIB
 import com.lifeos.app.core.util.nextBirthday
 import com.lifeos.app.core.util.today
 import com.lifeos.app.core.util.toLocalDate
@@ -24,9 +23,10 @@ import com.lifeos.app.data.local.entity.WorkItemEntity
 import com.lifeos.app.data.local.entity.WorkStatus
 import com.lifeos.app.data.preferences.AppPreferences
 import com.lifeos.app.data.preferences.PreferencesRepository
-import com.lifeos.app.data.remote.stock.StockApi
 import com.lifeos.app.data.remote.stock.StockQuote
+import com.lifeos.app.data.remote.stock.StockQuoteRepository
 import com.lifeos.app.data.remote.weather.WeatherApi
+import com.lifeos.app.data.remote.weather.WeatherCache
 import com.lifeos.app.data.remote.weather.WeatherData
 import com.lifeos.app.domain.repository.CalendarRepository
 import com.lifeos.app.domain.repository.FinanceRepository
@@ -78,7 +78,8 @@ class DashboardViewModel @Inject constructor(
     projectRepository: ProjectRepository,
     preferencesRepository: PreferencesRepository,
     private val weatherApi: WeatherApi,
-    private val stockApi: StockApi
+    private val weatherCache: WeatherCache,
+    private val stockQuoteRepository: StockQuoteRepository
 ) : ViewModel() {
 
     var preferences by mutableStateOf(AppPreferences())
@@ -182,7 +183,7 @@ class DashboardViewModel @Inject constructor(
                 val position = positions[holding.id] ?: InvestmentPosition(0, 0.0, 0.0)
                 cost += position.totalCost
                 realized += position.realizedPl
-                val quote = quotes[holding.id]
+                val quote = quotes[holding.ticker.trim().uppercase()]
                 val price = quote?.price ?: position.averagePrice
                 marketValue += price * position.shares
                 if (quote != null) {
@@ -195,7 +196,7 @@ class DashboardViewModel @Inject constructor(
     val topHoldings: List<HoldingSnapshot>
         get() = holdings.map { holding ->
             val position = positions[holding.id] ?: InvestmentPosition(0, 0.0, 0.0)
-            val quote = quotes[holding.id]
+            val quote = quotes[holding.ticker.trim().uppercase()]
             val price = quote?.price ?: position.averagePrice
             HoldingSnapshot(holding, position, quote, price * position.shares)
         }.filter { it.position.lots > 0 }.sortedByDescending { it.value }.take(3)
@@ -220,7 +221,15 @@ class DashboardViewModel @Inject constructor(
                 val key = "${prefs.weatherLatitude},${prefs.weatherLongitude}"
                 if (key != lastWeatherKey) {
                     lastWeatherKey = key
-                    loadWeather(prefs.weatherLatitude, prefs.weatherLongitude)
+                    val cached = weatherCache.get(prefs.weatherLatitude, prefs.weatherLongitude)
+                    if (cached != null) {
+                        weather = cached
+                        weatherError = false
+                        weatherLoading = false
+                    } else {
+                        weather = null
+                        loadWeather(prefs.weatherLatitude, prefs.weatherLongitude)
+                    }
                 }
             }
         }
@@ -244,6 +253,9 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             investmentRepository.observeAllTransactions().collect { stockTransactions = it }
         }
+        viewModelScope.launch {
+            stockQuoteRepository.quotes.collect { quotes = it }
+        }
     }
 
     private fun loadWeather(latitude: Double, longitude: Double) {
@@ -252,6 +264,9 @@ class DashboardViewModel @Inject constructor(
         weatherError = false
         viewModelScope.launch {
             val data = weatherApi.getWeather(latitude, longitude)
+            if (data != null) {
+                weatherCache.put(latitude, longitude, data)
+            }
             weather = data
             weatherError = data == null
             weatherLoading = false
@@ -270,13 +285,9 @@ class DashboardViewModel @Inject constructor(
         if (snapshot.isEmpty()) return
         pricesRefreshing = true
         viewModelScope.launch {
-            val results = coroutineScope {
-                snapshot.map { holding ->
-                    async { holding.id to stockApi.getQuote(holding.ticker) }
-                }.awaitAll()
-            }
-            quotes = results.mapNotNull { (id, quote) -> quote?.let { id to it } }.toMap()
-            priceError = results.all { it.second == null }
+            val result = stockQuoteRepository.refresh(snapshot)
+            quotes = result
+            priceError = snapshot.all { result[it.ticker.trim().uppercase()] == null }
             pricesRefreshing = false
         }
     }

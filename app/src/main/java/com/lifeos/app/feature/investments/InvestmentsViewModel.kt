@@ -7,15 +7,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lifeos.app.data.local.entity.StockHoldingEntity
 import com.lifeos.app.data.local.entity.StockTransactionEntity
-import com.lifeos.app.data.remote.stock.StockApi
 import com.lifeos.app.data.remote.stock.StockQuote
+import com.lifeos.app.data.remote.stock.StockQuoteRepository
 import com.lifeos.app.domain.repository.InvestmentRepository
 import com.lifeos.app.domain.usecase.investment.InvestmentCalculator
 import com.lifeos.app.domain.usecase.investment.InvestmentPosition
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -32,7 +29,7 @@ data class PortfolioTotals(
 @HiltViewModel
 class InvestmentsViewModel @Inject constructor(
     private val repository: InvestmentRepository,
-    private val stockApi: StockApi
+    private val stockQuoteRepository: StockQuoteRepository
 ) : ViewModel() {
 
     var holdings by mutableStateOf<List<StockHoldingEntity>>(emptyList())
@@ -71,7 +68,7 @@ class InvestmentsViewModel @Inject constructor(
                 val position = positions[holding.id] ?: InvestmentPosition(0, 0.0, 0.0)
                 cost += position.totalCost
                 realized += position.realizedPl
-                val quote = quotes[holding.id]
+                val quote = quotes[holding.ticker.trim().uppercase()]
                 val price = quote?.price ?: position.averagePrice
                 marketValue += price * position.shares
                 if (quote != null) {
@@ -93,12 +90,16 @@ class InvestmentsViewModel @Inject constructor(
         viewModelScope.launch {
             repository.observeAllTransactions().collect { transactions = it }
         }
+        viewModelScope.launch {
+            stockQuoteRepository.quotes.collect { quotes = it }
+        }
     }
 
     fun positionFor(holding: StockHoldingEntity): InvestmentPosition =
         positions[holding.id] ?: InvestmentPosition(0, 0.0, 0.0)
 
-    fun quoteFor(holding: StockHoldingEntity): StockQuote? = quotes[holding.id]
+    fun quoteFor(holding: StockHoldingEntity): StockQuote? =
+        quotes[holding.ticker.trim().uppercase()]
 
     fun refreshPrices() {
         if (isRefreshing) return
@@ -106,13 +107,9 @@ class InvestmentsViewModel @Inject constructor(
         if (snapshot.isEmpty()) return
         isRefreshing = true
         viewModelScope.launch {
-            val results = coroutineScope {
-                snapshot.map { holding ->
-                    async { holding.id to stockApi.getQuote(holding.ticker) }
-                }.awaitAll()
-            }
-            quotes = results.mapNotNull { (id, quote) -> quote?.let { id to it } }.toMap()
-            hasPriceError = results.all { it.second == null }
+            val result = stockQuoteRepository.refresh(snapshot)
+            quotes = result
+            hasPriceError = snapshot.all { result[it.ticker.trim().uppercase()] == null }
             isRefreshing = false
         }
     }
