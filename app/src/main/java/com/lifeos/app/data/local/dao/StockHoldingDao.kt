@@ -14,6 +14,9 @@ interface StockHoldingDao {
     @Query("SELECT * FROM stock_holdings WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): StockHoldingEntity?
 
+    @Query("SELECT * FROM stock_holdings WHERE ticker = :ticker LIMIT 1")
+    suspend fun getByTicker(ticker: String): StockHoldingEntity?
+
     @Query("SELECT * FROM stock_holdings")
     suspend fun getAll(): List<StockHoldingEntity>
 

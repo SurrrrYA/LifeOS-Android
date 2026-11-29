@@ -41,6 +41,8 @@ class HoldingEditorViewModel @Inject constructor(
     var initialError by mutableStateOf(false)
     var formError by mutableStateOf<String?>(null)
     var showDeleteDialog by mutableStateOf(false)
+    var pendingRevive by mutableStateOf<StockHoldingEntity?>(null)
+        private set
 
     val isEditing: Boolean get() = holdingId != null
 
@@ -74,13 +76,69 @@ class HoldingEditorViewModel @Inject constructor(
         tickerError = false
         initialError = false
         formError = null
+        pendingRevive = null
 
+        val normalizedTicker = ticker.trim().uppercase()
+        val base = original
+        viewModelScope.launch {
+            val existing = repository.getHoldingByTicker(normalizedTicker)
+            if (existing != null && existing.id != base?.id) {
+                when {
+                    existing.deletedAt == null -> {
+                        formError = "Ticker $normalizedTicker sudah aktif."
+                    }
+
+                    isEditing -> {
+                        formError = "Ticker $normalizedTicker ada di arsip. " +
+                            "Tambahkan sebagai holding baru untuk mengaktifkan kembali."
+                    }
+
+                    else -> {
+                        pendingRevive = existing
+                    }
+                }
+                return@launch
+            }
+            persist(
+                holding = buildHolding(base, normalizedTicker),
+                initialLots = initialLots,
+                initialPrice = initialPrice,
+                onSaved = onSaved
+            )
+        }
+    }
+
+    fun confirmRevive(onSaved: () -> Unit) {
+        val archived = pendingRevive ?: return
+        pendingRevive = null
+        val holding = buildHolding(null, ticker.trim().uppercase()).copy(
+            id = archived.id,
+            createdAt = archived.createdAt,
+            deletedAt = null
+        )
+        viewModelScope.launch {
+            persist(
+                holding = holding,
+                initialLots = initialLotsText.toIntOrNull() ?: 0,
+                initialPrice = parseDecimal(initialPriceText),
+                onSaved = onSaved
+            )
+        }
+    }
+
+    fun cancelRevive() {
+        pendingRevive = null
+    }
+
+    private fun buildHolding(
+        base: StockHoldingEntity?,
+        normalizedTicker: String
+    ): StockHoldingEntity {
         val takeProfit = if (takeProfitText.isBlank()) null else parseDecimal(takeProfitText)
         val cutLoss = if (cutLossText.isBlank()) null else parseDecimal(cutLossText)
-        val base = original
-        val holding = if (base != null) {
+        return if (base != null) {
             base.copy(
-                ticker = ticker.trim().uppercase(),
+                ticker = normalizedTicker,
                 companyName = companyName.trim(),
                 takeProfit = takeProfit,
                 cutLoss = cutLoss,
@@ -88,33 +146,38 @@ class HoldingEditorViewModel @Inject constructor(
             )
         } else {
             StockHoldingEntity(
-                ticker = ticker.trim().uppercase(),
+                ticker = normalizedTicker,
                 companyName = companyName.trim(),
                 takeProfit = takeProfit,
                 cutLoss = cutLoss,
                 notes = notes.trim()
             )
         }
+    }
 
-        viewModelScope.launch {
-            runCatching {
-                repository.saveHolding(holding)
-                if (!isEditing && initialLots > 0 && initialPrice > 0) {
-                    repository.saveTransaction(
-                        StockTransactionEntity(
-                            holdingId = holding.id,
-                            type = StockTransactionType.BUY,
-                            date = initialDate,
-                            lots = initialLots,
-                            pricePerShare = initialPrice
-                        )
+    private suspend fun persist(
+        holding: StockHoldingEntity,
+        initialLots: Int,
+        initialPrice: Double,
+        onSaved: () -> Unit
+    ) {
+        runCatching {
+            repository.saveHolding(holding)
+            if (!isEditing && initialLots > 0 && initialPrice > 0) {
+                repository.saveTransaction(
+                    StockTransactionEntity(
+                        holdingId = holding.id,
+                        type = StockTransactionType.BUY,
+                        date = initialDate,
+                        lots = initialLots,
+                        pricePerShare = initialPrice
                     )
-                }
-            }.onSuccess {
-                onSaved()
-            }.onFailure {
-                formError = "Ticker mungkin sudah terdaftar. Gunakan ticker lain."
+                )
             }
+        }.onSuccess {
+            onSaved()
+        }.onFailure {
+            formError = "Gagal menyimpan holding. Coba lagi."
         }
     }
 

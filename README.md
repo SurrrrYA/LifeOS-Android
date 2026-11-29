@@ -23,7 +23,8 @@ tetapi belum diaktifkan karena kredensial proyek belum dikonfigurasi.
 - Learning: track, progress modul, tambah modul cepat.
 - Career: lamaran, status seleksi, timeline, link lowongan.
 - Investments: holding saham, transaksi BELI/JUAL, harga Yahoo Finance dengan
-  cache 60 detik, average price, unrealized/realized P/L, TP/CL.
+  cache 60 detik, average price, unrealized/realized P/L, TP/CL. Holding yang
+  dihapus bisa diaktifkan kembali dengan ticker yang sama, mulai dari 0.
 - Settings: profil lokal, tema terang/gelap/sistem, kota cuaca, notifikasi,
   backup/restore JSON, hapus data, info sistem.
 - Supabase: login email/password, sesi aman, sync seluruh modul (catatan, tugas,

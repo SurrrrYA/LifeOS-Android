@@ -18,6 +18,8 @@ class InvestmentRepositoryImpl @Inject constructor(
 ) : InvestmentRepository {
     override fun observeHoldings(): Flow<List<StockHoldingEntity>> = holdingDao.observeAll()
     override suspend fun getHolding(id: String): StockHoldingEntity? = holdingDao.getById(id)
+    override suspend fun getHoldingByTicker(ticker: String): StockHoldingEntity? =
+        holdingDao.getByTicker(ticker.trim().uppercase())
 
     override suspend fun saveHolding(holding: StockHoldingEntity) {
         holdingDao.upsert(holding.copy(updatedAt = nowMillis(), syncStatus = SyncStatus.PENDING))

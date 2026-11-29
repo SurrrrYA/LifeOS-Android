@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 interface InvestmentRepository {
     fun observeHoldings(): Flow<List<StockHoldingEntity>>
     suspend fun getHolding(id: String): StockHoldingEntity?
+    suspend fun getHoldingByTicker(ticker: String): StockHoldingEntity?
     suspend fun saveHolding(holding: StockHoldingEntity)
     suspend fun softDeleteHolding(id: String)
 
