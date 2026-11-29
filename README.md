@@ -26,8 +26,9 @@ tetapi belum diaktifkan karena kredensial proyek belum dikonfigurasi.
   cache 60 detik, average price, unrealized/realized P/L, TP/CL.
 - Settings: profil lokal, tema terang/gelap/sistem, kota cuaca, notifikasi,
   backup/restore JSON, hapus data, info sistem.
-- Supabase: login email/password, sesi aman, sync catatan/tugas/proyek/program
-  kerja, status sync, tombol sync manual, WorkManager periodik.
+- Supabase: login email/password, sesi aman, sync seluruh modul (catatan, tugas,
+  proyek, program kerja, milestone, agenda, ulang tahun, keuangan, learning,
+  career, dan investasi), status sync, tombol sync manual, WorkManager periodik.
 - Pusat notifikasi + pengingat WorkManager: deadline tugas H-3/H-1/H-0, agenda
   dan interview 24 jam serta 1 jam sebelum, ulang tahun H-7/H-1/H-0.
 - Channel notifikasi high-priority dengan suara bawaan Android, getaran,
@@ -95,8 +96,8 @@ com.lifeos.app/
 - Harga saham berasal dari sumber gratis tidak resmi dan bisa rate-limit.
   Aplikasi memakai fallback harga beli rata-rata jika harga tidak tersedia.
 - Hari libur 2027 dapat berubah sesuai penetapan pemerintah.
-- Supabase sync saat ini mencakup notes, tasks, projects, dan work items.
-  Modul lain tetap local-first dan akan ditambahkan pada tahap berikutnya.
+- Supabase sync mencakup semua modul data pribadi. Preferensi device,
+  notifikasi lokal, cache cuaca/saham, dan hari libur referensi tidak disync.
   Lihat `supabase/README.md` untuk schema, RLS, dan konfigurasi.
 - Tidak ada data dummy pada fitur produksi. Hanya hari libur nasional yang
   di-seed sebagai data referensi.

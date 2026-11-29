@@ -79,7 +79,7 @@ fun LoginScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Masuk untuk menyinkronkan catatan, tugas, proyek, dan program kerja ke Supabase.",
+                text = "Masuk untuk menyinkronkan seluruh modul LifeOS ke Supabase.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

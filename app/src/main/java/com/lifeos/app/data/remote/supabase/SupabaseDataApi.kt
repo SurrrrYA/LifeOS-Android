@@ -57,6 +57,118 @@ class SupabaseDataApi @Inject constructor(
             json.decodeFromString<List<RemoteWorkItem>>(it)
         }
 
+    suspend fun pushMilestones(session: AuthSession, milestones: List<RemoteMilestone>): Result<Unit> =
+        push("work_milestones", json.encodeToString(milestones), session)
+
+    suspend fun pullMilestones(session: AuthSession, since: String?): Result<List<RemoteMilestone>> =
+        pull("work_milestones", since, session).mapCatching {
+            json.decodeFromString<List<RemoteMilestone>>(it)
+        }
+
+    suspend fun pushCalendarEvents(
+        session: AuthSession,
+        events: List<RemoteCalendarEvent>
+    ): Result<Unit> = push("calendar_events", json.encodeToString(events), session)
+
+    suspend fun pullCalendarEvents(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteCalendarEvent>> =
+        pull("calendar_events", since, session).mapCatching {
+            json.decodeFromString<List<RemoteCalendarEvent>>(it)
+        }
+
+    suspend fun pushImportantDates(
+        session: AuthSession,
+        dates: List<RemoteImportantDate>
+    ): Result<Unit> = push("important_dates", json.encodeToString(dates), session)
+
+    suspend fun pullImportantDates(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteImportantDate>> =
+        pull("important_dates", since, session).mapCatching {
+            json.decodeFromString<List<RemoteImportantDate>>(it)
+        }
+
+    suspend fun pushTransactions(
+        session: AuthSession,
+        transactions: List<RemoteTransaction>
+    ): Result<Unit> = push("transactions", json.encodeToString(transactions), session)
+
+    suspend fun pullTransactions(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteTransaction>> =
+        pull("transactions", since, session).mapCatching {
+            json.decodeFromString<List<RemoteTransaction>>(it)
+        }
+
+    suspend fun pushLearningTracks(
+        session: AuthSession,
+        tracks: List<RemoteLearningTrack>
+    ): Result<Unit> = push("learning_tracks", json.encodeToString(tracks), session)
+
+    suspend fun pullLearningTracks(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteLearningTrack>> =
+        pull("learning_tracks", since, session).mapCatching {
+            json.decodeFromString<List<RemoteLearningTrack>>(it)
+        }
+
+    suspend fun pushJobApplications(
+        session: AuthSession,
+        applications: List<RemoteJobApplication>
+    ): Result<Unit> = push("job_applications", json.encodeToString(applications), session)
+
+    suspend fun pullJobApplications(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteJobApplication>> =
+        pull("job_applications", since, session).mapCatching {
+            json.decodeFromString<List<RemoteJobApplication>>(it)
+        }
+
+    suspend fun pushApplicationEvents(
+        session: AuthSession,
+        events: List<RemoteApplicationEvent>
+    ): Result<Unit> = push("application_events", json.encodeToString(events), session)
+
+    suspend fun pullApplicationEvents(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteApplicationEvent>> =
+        pull("application_events", since, session).mapCatching {
+            json.decodeFromString<List<RemoteApplicationEvent>>(it)
+        }
+
+    suspend fun pushStockHoldings(
+        session: AuthSession,
+        holdings: List<RemoteStockHolding>
+    ): Result<Unit> = push("stock_holdings", json.encodeToString(holdings), session)
+
+    suspend fun pullStockHoldings(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteStockHolding>> =
+        pull("stock_holdings", since, session).mapCatching {
+            json.decodeFromString<List<RemoteStockHolding>>(it)
+        }
+
+    suspend fun pushStockTransactions(
+        session: AuthSession,
+        transactions: List<RemoteStockTransaction>
+    ): Result<Unit> = push("stock_transactions", json.encodeToString(transactions), session)
+
+    suspend fun pullStockTransactions(
+        session: AuthSession,
+        since: String?
+    ): Result<List<RemoteStockTransaction>> =
+        pull("stock_transactions", since, session).mapCatching {
+            json.decodeFromString<List<RemoteStockTransaction>>(it)
+        }
+
     private suspend fun push(
         table: String,
         body: String,

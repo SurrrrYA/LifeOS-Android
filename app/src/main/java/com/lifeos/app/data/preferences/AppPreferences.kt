@@ -14,5 +14,6 @@ data class AppPreferences(
     val lastSyncAt: Long = 0L,
     val syncConflictCount: Int = 0,
     val lastSyncMessage: String = "",
-    val syncUserId: String = ""
+    val syncUserId: String = "",
+    val syncVersion: Int = 0
 )

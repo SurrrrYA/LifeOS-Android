@@ -37,7 +37,13 @@ class SyncWorker(
         if (session.userId.isBlank()) return Result.success()
         return entryPoint.syncManager().sync().fold(
             onSuccess = { Result.success() },
-            onFailure = { Result.retry() }
+            onFailure = { error ->
+                if (error is SyncAccountMismatchException) {
+                    Result.failure()
+                } else {
+                    Result.retry()
+                }
+            }
         )
     }
 }

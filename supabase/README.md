@@ -50,14 +50,19 @@ Implemented in the Android app:
 
 - Login email/password through Supabase Auth.
 - Session access/refresh tokens stored encrypted with Android Keystore.
-- Sync for `notes`, `tasks`, `projects`, and `work_items`.
+- Sync for all personal-data tables: tasks, notes, work items, milestones,
+  projects, calendar events, important dates, finance transactions, learning
+  tracks, career applications/events, and investment holdings/transactions.
 - Push pending local rows, pull with `updated_at`, last-write-wins conflict
   handling with a recorded conflict count.
 - WorkManager periodic sync (15 minutes) and manual “Sync sekarang”.
 - Soft deletes via `deleted_at`; local deletes are pushed before cleanup.
+- Local data is bound to the first cloud account used. Signing in with a
+  different account blocks sync until local data is cleared, preventing
+  accidental cross-account mixing.
 
-The remaining modules are local-first for now and will be added to the same
-sync pipeline in a later step.
+Device preferences, local notifications, holidays, and weather/stock caches
+remain local by design.
 
 The database already contains the columns needed by the offline-first client:
 

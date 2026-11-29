@@ -36,6 +36,7 @@ private object Keys {
     val syncConflictCount = intPreferencesKey("sync_conflict_count")
     val lastSyncMessage = stringPreferencesKey("last_sync_message")
     val syncUserId = stringPreferencesKey("sync_user_id")
+    val syncVersion = intPreferencesKey("sync_version")
 }
 
 @Singleton
@@ -63,7 +64,8 @@ class PreferencesRepository @Inject constructor(
                 lastSyncAt = prefs[Keys.lastSyncAt] ?: 0L,
                 syncConflictCount = prefs[Keys.syncConflictCount] ?: 0,
                 lastSyncMessage = prefs[Keys.lastSyncMessage] ?: "",
-                syncUserId = prefs[Keys.syncUserId] ?: ""
+                syncUserId = prefs[Keys.syncUserId] ?: "",
+                syncVersion = prefs[Keys.syncVersion] ?: 0
             )
         }
 
@@ -120,12 +122,17 @@ class PreferencesRepository @Inject constructor(
         context.lifeOSDataStore.edit { it[Keys.syncUserId] = userId }
     }
 
+    suspend fun setSyncVersion(version: Int) {
+        context.lifeOSDataStore.edit { it[Keys.syncVersion] = version }
+    }
+
     suspend fun resetSyncState() {
         context.lifeOSDataStore.edit {
             it[Keys.lastSyncAt] = 0L
             it[Keys.syncConflictCount] = 0
             it[Keys.lastSyncMessage] = ""
-            it[Keys.syncUserId] = ""
+            // Keep syncUserId so local data is never silently pushed to a
+            // different cloud account after signing out and back in.
         }
     }
 }

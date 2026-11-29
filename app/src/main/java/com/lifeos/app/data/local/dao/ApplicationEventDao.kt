@@ -16,6 +16,9 @@ interface ApplicationEventDao {
     @Query("SELECT * FROM application_events WHERE applicationId = :applicationId AND deletedAt IS NULL")
     suspend fun getByApplication(applicationId: String): List<ApplicationEventEntity>
 
+    @Query("SELECT * FROM application_events WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): ApplicationEventEntity?
+
     @Query("SELECT * FROM application_events")
     suspend fun getAll(): List<ApplicationEventEntity>
 

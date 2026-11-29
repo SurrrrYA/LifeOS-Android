@@ -181,7 +181,7 @@ fun SettingsScreen(
                             icon = Icons.Outlined.Cloud,
                             title = "Masuk ke akun cloud",
                             subtitle = if (viewModel.supabaseConfigured) {
-                                "Untuk sinkronisasi catatan, tugas, proyek, dan program kerja"
+                                "Untuk sinkronisasi seluruh modul LifeOS"
                             } else {
                                 "Supabase belum dikonfigurasi"
                             },
@@ -241,7 +241,7 @@ fun SettingsScreen(
                             SettingsActionRow(
                                 icon = Icons.Outlined.Sync,
                                 title = "Sync sekarang",
-                                subtitle = "Catatan, tugas, proyek, dan program kerja",
+                                subtitle = "Catatan, tugas, keuangan, agenda, dan lainnya",
                                 onClick = viewModel::syncNow
                             )
                         }

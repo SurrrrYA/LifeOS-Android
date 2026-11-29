@@ -21,6 +21,9 @@ interface StockTransactionDao {
     @Query("SELECT * FROM stock_transactions WHERE deletedAt IS NULL ORDER BY date ASC")
     fun observeAllActive(): Flow<List<StockTransactionEntity>>
 
+    @Query("SELECT * FROM stock_transactions WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): StockTransactionEntity?
+
     @Query("SELECT * FROM stock_transactions")
     suspend fun getAll(): List<StockTransactionEntity>
 
