@@ -25,17 +25,23 @@ class SupabaseDataApi @Inject constructor(
     private val apiKey = BuildConfig.SUPABASE_ANON_KEY
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    // PostgREST bulk upsert requires every object in the array to have the same
+    // keys. Encode defaults so nullable/default fields are never omitted.
+    private val pushJson = Json(from = json) {
+        encodeDefaults = true
+    }
+
     suspend fun pushTasks(session: AuthSession, tasks: List<RemoteTask>): Result<Unit> =
-        push("tasks", json.encodeToString(tasks), session)
+        push("tasks", pushJson.encodeToString(tasks), session)
 
     suspend fun pushNotes(session: AuthSession, notes: List<RemoteNote>): Result<Unit> =
-        push("notes", json.encodeToString(notes), session)
+        push("notes", pushJson.encodeToString(notes), session)
 
     suspend fun pushProjects(session: AuthSession, projects: List<RemoteProject>): Result<Unit> =
-        push("projects", json.encodeToString(projects), session)
+        push("projects", pushJson.encodeToString(projects), session)
 
     suspend fun pushWorkItems(session: AuthSession, works: List<RemoteWorkItem>): Result<Unit> =
-        push("work_items", json.encodeToString(works), session)
+        push("work_items", pushJson.encodeToString(works), session)
 
     suspend fun pullTasks(session: AuthSession, since: String?): Result<List<RemoteTask>> =
         pull("tasks", since, session).mapCatching {
@@ -58,7 +64,7 @@ class SupabaseDataApi @Inject constructor(
         }
 
     suspend fun pushMilestones(session: AuthSession, milestones: List<RemoteMilestone>): Result<Unit> =
-        push("work_milestones", json.encodeToString(milestones), session)
+        push("work_milestones", pushJson.encodeToString(milestones), session)
 
     suspend fun pullMilestones(session: AuthSession, since: String?): Result<List<RemoteMilestone>> =
         pull("work_milestones", since, session).mapCatching {
@@ -68,7 +74,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushCalendarEvents(
         session: AuthSession,
         events: List<RemoteCalendarEvent>
-    ): Result<Unit> = push("calendar_events", json.encodeToString(events), session)
+    ): Result<Unit> = push("calendar_events", pushJson.encodeToString(events), session)
 
     suspend fun pullCalendarEvents(
         session: AuthSession,
@@ -81,7 +87,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushImportantDates(
         session: AuthSession,
         dates: List<RemoteImportantDate>
-    ): Result<Unit> = push("important_dates", json.encodeToString(dates), session)
+    ): Result<Unit> = push("important_dates", pushJson.encodeToString(dates), session)
 
     suspend fun pullImportantDates(
         session: AuthSession,
@@ -94,7 +100,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushTransactions(
         session: AuthSession,
         transactions: List<RemoteTransaction>
-    ): Result<Unit> = push("transactions", json.encodeToString(transactions), session)
+    ): Result<Unit> = push("transactions", pushJson.encodeToString(transactions), session)
 
     suspend fun pullTransactions(
         session: AuthSession,
@@ -107,7 +113,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushLearningTracks(
         session: AuthSession,
         tracks: List<RemoteLearningTrack>
-    ): Result<Unit> = push("learning_tracks", json.encodeToString(tracks), session)
+    ): Result<Unit> = push("learning_tracks", pushJson.encodeToString(tracks), session)
 
     suspend fun pullLearningTracks(
         session: AuthSession,
@@ -120,7 +126,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushJobApplications(
         session: AuthSession,
         applications: List<RemoteJobApplication>
-    ): Result<Unit> = push("job_applications", json.encodeToString(applications), session)
+    ): Result<Unit> = push("job_applications", pushJson.encodeToString(applications), session)
 
     suspend fun pullJobApplications(
         session: AuthSession,
@@ -133,7 +139,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushApplicationEvents(
         session: AuthSession,
         events: List<RemoteApplicationEvent>
-    ): Result<Unit> = push("application_events", json.encodeToString(events), session)
+    ): Result<Unit> = push("application_events", pushJson.encodeToString(events), session)
 
     suspend fun pullApplicationEvents(
         session: AuthSession,
@@ -146,7 +152,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushStockHoldings(
         session: AuthSession,
         holdings: List<RemoteStockHolding>
-    ): Result<Unit> = push("stock_holdings", json.encodeToString(holdings), session)
+    ): Result<Unit> = push("stock_holdings", pushJson.encodeToString(holdings), session)
 
     suspend fun pullStockHoldings(
         session: AuthSession,
@@ -159,7 +165,7 @@ class SupabaseDataApi @Inject constructor(
     suspend fun pushStockTransactions(
         session: AuthSession,
         transactions: List<RemoteStockTransaction>
-    ): Result<Unit> = push("stock_transactions", json.encodeToString(transactions), session)
+    ): Result<Unit> = push("stock_transactions", pushJson.encodeToString(transactions), session)
 
     suspend fun pullStockTransactions(
         session: AuthSession,

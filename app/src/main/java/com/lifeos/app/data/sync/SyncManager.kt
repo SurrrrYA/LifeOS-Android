@@ -32,12 +32,14 @@ class SyncAccountMismatchException(message: String) : IllegalStateException(mess
 data class SyncSummary(
     val pushed: Int,
     val pulled: Int,
-    val conflicts: Int
+    val conflicts: Int,
+    val repaired: Int = 0
 ) {
     val message: String
         get() = buildString {
             append("Sinkronisasi selesai: $pushed dikirim, $pulled diterima")
             if (conflicts > 0) append(", $conflicts konflik")
+            if (repaired > 0) append(", $repaired data lokal dirapikan")
         }
 }
 
@@ -96,6 +98,7 @@ class SyncManager @Inject constructor(
         var pulled = 0
         var pushed = 0
         var conflicts = 0
+        val repaired = runCatching { repairOrphans() }.getOrDefault(0)
 
         fun recordPull(result: PullResult) {
             pulled += result.pulled
@@ -356,7 +359,12 @@ class SyncManager @Inject constructor(
 
             preferencesRepository.setSyncUserId(session.userId)
             preferencesRepository.setSyncVersion(CURRENT_SYNC_VERSION)
-            val summary = SyncSummary(pushed = pushed, pulled = pulled, conflicts = conflicts)
+            val summary = SyncSummary(
+                pushed = pushed,
+                pulled = pulled,
+                conflicts = conflicts,
+                repaired = repaired
+            )
             preferencesRepository.recordSyncSuccess(startedAt, conflicts, summary.message)
             Result.success(summary)
         } catch (error: Exception) {
@@ -364,6 +372,81 @@ class SyncManager @Inject constructor(
             preferencesRepository.recordSyncError(message)
             Result.failure(error)
         }
+    }
+
+    /**
+     * Prevents foreign-key failures for rows whose parent no longer exists.
+     * Tasks with missing links are detached; orphan children are archived
+     * locally and marked synced so they do not block the whole sync forever.
+     */
+    private suspend fun repairOrphans(): Int {
+        val now = System.currentTimeMillis()
+        var repaired = 0
+
+        val workIds = workDao.getAll().map { it.id }.toSet()
+        val projectIds = projectDao.getAll().map { it.id }.toSet()
+        taskDao.getAll().forEach { task ->
+            val workId = task.workItemId?.takeIf { it in workIds }
+            val projectId = task.projectId?.takeIf { it in projectIds }
+            if (workId != task.workItemId || projectId != task.projectId) {
+                taskDao.upsert(
+                    task.copy(
+                        workItemId = workId,
+                        projectId = projectId,
+                        updatedAt = now,
+                        syncStatus = SyncStatus.PENDING
+                    )
+                )
+                repaired++
+            }
+        }
+
+        milestoneDao.getAll().forEach { milestone ->
+            if (milestone.workItemId !in workIds && milestone.syncStatus == SyncStatus.PENDING) {
+                milestoneDao.upsert(
+                    milestone.copy(
+                        deletedAt = milestone.deletedAt ?: now,
+                        updatedAt = now,
+                        syncStatus = SyncStatus.SYNCED
+                    )
+                )
+                repaired++
+            }
+        }
+
+        val applicationIds = jobApplicationDao.getAll().map { it.id }.toSet()
+        applicationEventDao.getAll().forEach { event ->
+            if (event.applicationId !in applicationIds &&
+                event.syncStatus == SyncStatus.PENDING
+            ) {
+                applicationEventDao.upsert(
+                    event.copy(
+                        deletedAt = event.deletedAt ?: now,
+                        updatedAt = now,
+                        syncStatus = SyncStatus.SYNCED
+                    )
+                )
+                repaired++
+            }
+        }
+
+        val holdingIds = stockHoldingDao.getAll().map { it.id }.toSet()
+        stockTransactionDao.getAll().forEach { transaction ->
+            if (transaction.holdingId !in holdingIds &&
+                transaction.syncStatus == SyncStatus.PENDING
+            ) {
+                stockTransactionDao.upsert(
+                    transaction.copy(
+                        deletedAt = transaction.deletedAt ?: now,
+                        updatedAt = now,
+                        syncStatus = SyncStatus.SYNCED
+                    )
+                )
+                repaired++
+            }
+        }
+
+        return repaired
     }
 
     private suspend fun <L, R> pullTable(
