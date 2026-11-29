@@ -20,9 +20,12 @@ import com.lifeos.app.data.remote.supabase.SupabaseDataApi
 import com.lifeos.app.data.remote.supabase.toEntity
 import com.lifeos.app.data.remote.supabase.toEpochMillis
 import com.lifeos.app.data.remote.supabase.toRemote
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -106,8 +109,11 @@ class SyncManager @Inject constructor(
         }
 
         try {
-            // Pull parent rows before children because of foreign keys.
-            recordPull(
+            val pullResult = retrying {
+                pulled = 0
+                conflicts = 0
+                // Pull parent rows before children because of foreign keys.
+                recordPull(
                 pullTable(
                     dataApi.pullWorkItems(session, since).getOrThrow(),
                     workDao::getById,
@@ -263,9 +269,20 @@ class SyncManager @Inject constructor(
                     stockTransactionDao::upsert
                 )
             )
+            }
+            if (pullResult.isFailure) {
+                val error = pullResult.exceptionOrNull()
+                    ?: IllegalStateException("Sinkronisasi gagal")
+                val message = "Sinkronisasi gagal: ${error.message ?: "koneksi bermasalah"}. Coba lagi."
+                preferencesRepository.setSyncUserId(session.userId)
+                preferencesRepository.recordSyncError(message)
+                return@withLock Result.failure(IllegalStateException(message, error))
+            }
 
             // Push pending local rows, parent rows first.
-            pushed += pushTable(
+            val pushResult = retrying {
+                pushed = 0
+                pushed += pushTable(
                 workDao.getAll(),
                 { it.syncStatus },
                 { it.toRemote(session.userId) },
@@ -356,6 +373,15 @@ class SyncManager @Inject constructor(
                 { dataApi.pushStockTransactions(session, it).getOrThrow() },
                 { stockTransactionDao.upsertAll(it.map { row -> row.copy(syncStatus = SyncStatus.SYNCED) }) }
             )
+            }
+            if (pushResult.isFailure) {
+                val error = pushResult.exceptionOrNull()
+                    ?: IllegalStateException("Sinkronisasi gagal")
+                val message = "Sinkronisasi gagal: ${error.message ?: "koneksi bermasalah"}. Coba lagi."
+                preferencesRepository.setSyncUserId(session.userId)
+                preferencesRepository.recordSyncError(message)
+                return@withLock Result.failure(IllegalStateException(message, error))
+            }
 
             preferencesRepository.setSyncUserId(session.userId)
             preferencesRepository.setSyncVersion(CURRENT_SYNC_VERSION)
@@ -367,11 +393,39 @@ class SyncManager @Inject constructor(
             )
             preferencesRepository.recordSyncSuccess(startedAt, conflicts, summary.message)
             Result.success(summary)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             val message = error.message ?: "Sinkronisasi gagal"
             preferencesRepository.recordSyncError(message)
             Result.failure(error)
         }
+    }
+
+    private suspend fun <T> retrying(block: suspend () -> T): Result<T> {
+        var lastError: Throwable? = null
+        repeat(3) { attempt ->
+            val result = runCatching { block() }
+            if (result.isSuccess) return result
+
+            val error = result.exceptionOrNull()
+            if (error is CancellationException) throw error
+            lastError = error
+            if (error?.isRetryable() != true) return result
+            if (attempt < 2) delay(1_000L * (attempt + 1))
+        }
+        return Result.failure(lastError ?: IllegalStateException("Sinkronisasi gagal"))
+    }
+
+    private fun Throwable?.isRetryable(): Boolean = when (this) {
+        is IOException -> true
+        is IllegalStateException -> {
+            val text = message.orEmpty()
+            text.contains("timeout", ignoreCase = true) ||
+                text.contains("Supabase error (5")
+        }
+
+        else -> false
     }
 
     /**
