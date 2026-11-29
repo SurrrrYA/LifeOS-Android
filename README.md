@@ -28,8 +28,10 @@ tetapi belum diaktifkan karena kredensial proyek belum dikonfigurasi.
   backup/restore JSON, hapus data, info sistem.
 - Supabase: login email/password, sesi aman, sync catatan/tugas/proyek/program
   kerja, status sync, tombol sync manual, WorkManager periodik.
-- Pusat notifikasi + pengingat WorkManager untuk deadline, agenda, interview,
-  dan ulang tahun.
+- Pusat notifikasi + pengingat WorkManager: deadline tugas H-3/H-1/H-0, agenda
+  dan interview 24 jam serta 1 jam sebelum, ulang tahun H-7/H-1/H-0.
+- Channel notifikasi high-priority dengan suara bawaan Android, getaran,
+  pop-up, tap menuju modul terkait, dan tombol tes notifikasi di Settings.
 - Light/dark mode, format tanggal Indonesia, mata uang IDR, zona waktu WIB.
 
 ## Teknologi

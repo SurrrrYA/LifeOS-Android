@@ -1,6 +1,7 @@
 package com.lifeos.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -26,14 +27,23 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.core.navigation.LifeOSApp
+import com.lifeos.app.core.notification.NotificationNavigation
 import com.lifeos.app.data.preferences.ThemeMode
+import com.lifeos.app.domain.repository.NotificationRepository
 import com.lifeos.app.ui.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var notificationRepository: NotificationRepository
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -42,6 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        handleNotificationIntent(intent)
         requestNotificationPermissionIfNeeded()
         setContent {
             val viewModel: MainViewModel = hiltViewModel()
@@ -77,6 +88,26 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        NotificationNavigation.request(
+            intent?.getStringExtra(NotificationNavigation.EXTRA_ROUTE)
+        )
+        val notificationId = intent?.getStringExtra(
+            NotificationNavigation.EXTRA_NOTIFICATION_ID
+        )
+        if (!notificationId.isNullOrBlank()) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                notificationRepository.markRead(notificationId)
             }
         }
     }

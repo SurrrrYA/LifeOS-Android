@@ -1,11 +1,13 @@
 package com.lifeos.app.feature.calendar
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lifeos.app.core.notification.EventSoonScheduler
 import com.lifeos.app.core.util.combineDateTime
 import com.lifeos.app.core.util.today
 import com.lifeos.app.core.util.toLocalDate
@@ -15,13 +17,15 @@ import com.lifeos.app.data.local.entity.CalendarEventEntity
 import com.lifeos.app.data.local.entity.EventCategory
 import com.lifeos.app.domain.repository.CalendarRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class EventEditorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val repository: CalendarRepository
+    private val repository: CalendarRepository,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val eventId: String? = savedStateHandle["eventId"]
@@ -104,6 +108,7 @@ class EventEditorViewModel @Inject constructor(
         }
         viewModelScope.launch {
             repository.saveEvent(event)
+            EventSoonScheduler.schedule(context, event.id, event.startAt)
             onSaved()
         }
     }
@@ -112,6 +117,7 @@ class EventEditorViewModel @Inject constructor(
         val id = eventId ?: return
         viewModelScope.launch {
             repository.softDeleteEvent(id)
+            EventSoonScheduler.cancel(context, id)
             onDeleted()
         }
     }

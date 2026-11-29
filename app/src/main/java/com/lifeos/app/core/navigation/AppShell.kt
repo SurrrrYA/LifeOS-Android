@@ -7,6 +7,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.lifeos.app.core.notification.NotificationNavigation
 import com.lifeos.app.data.preferences.AppPreferences
 import com.lifeos.app.ui.ShellViewModel
 import kotlinx.coroutines.launch
@@ -33,6 +35,18 @@ fun LifeOSApp(preferences: AppPreferences) {
     val unreadCount by shellViewModel.unreadCount.collectAsStateWithLifecycle()
 
     val mainRoutes = rememberMainRoutes()
+    val pendingNotificationRoute by NotificationNavigation.pendingRoute.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingNotificationRoute) {
+        val route = pendingNotificationRoute ?: return@LaunchedEffect
+        NotificationNavigation.consume()
+        if (route == navController.currentDestination?.route) return@LaunchedEffect
+        if (route in mainRoutes) {
+            navController.navigateTopLevel(route)
+        } else {
+            navController.openScreen(route)
+        }
+    }
 
     fun navigateTo(route: String) {
         scope.launch { drawerState.close() }

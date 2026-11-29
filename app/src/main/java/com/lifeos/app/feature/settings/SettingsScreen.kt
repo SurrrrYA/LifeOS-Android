@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
@@ -65,6 +66,7 @@ import com.lifeos.app.core.designsystem.component.LifeOSCard
 import com.lifeos.app.core.designsystem.component.LifeOSFilterChipRow
 import com.lifeos.app.core.designsystem.component.LifeOSSwitchRow
 import com.lifeos.app.core.designsystem.component.ScreenTitle
+import com.lifeos.app.core.notification.NotificationPresenter
 import com.lifeos.app.core.notification.NotificationScheduler
 import com.lifeos.app.core.util.formatDateTime
 import com.lifeos.app.core.util.initialsOf
@@ -89,10 +91,22 @@ fun SettingsScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
     val online = remember { hasInternet(context) }
-    val notificationGranted = remember {
-        Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+    var notificationGranted by remember { mutableStateOf(hasNotificationPermission(context)) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationGranted = granted
+        if (granted) {
+            val posted = NotificationPresenter.showTest(context)
+            Toast.makeText(
+                context,
+                if (posted) "Notifikasi tes dikirim" else "Notifikasi masih diblokir",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            Toast.makeText(context, "Izin notifikasi ditolak", Toast.LENGTH_SHORT).show()
+        }
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -281,7 +295,14 @@ fun SettingsScreen(
                         title = "Aktifkan notifikasi",
                         subtitle = if (notificationGranted) "Izin notifikasi diberikan" else "Izin notifikasi belum diberikan",
                         checked = preferences.notificationsEnabled,
-                        onCheckedChange = viewModel::setNotificationsEnabled
+                        onCheckedChange = { enabled ->
+                            viewModel.setNotificationsEnabled(enabled)
+                            if (enabled && !hasNotificationPermission(context)) {
+                                notificationPermissionLauncher.launch(
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                )
+                            }
+                        }
                     )
                     if (preferences.notificationsEnabled) {
                         LifeOSSwitchRow(
@@ -305,9 +326,39 @@ fun SettingsScreen(
                     }
                     SettingsActionRow(
                         icon = Icons.Outlined.Notifications,
+                        title = "Tes notifikasi",
+                        subtitle = "Cek suara, getaran, dan pop-up",
+                        onClick = {
+                            if (!hasNotificationPermission(context)) {
+                                notificationPermissionLauncher.launch(
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                )
+                            } else {
+                                val posted = NotificationPresenter.showTest(context)
+                                Toast.makeText(
+                                    context,
+                                    if (posted) {
+                                        "Notifikasi tes dikirim"
+                                    } else {
+                                        "Notifikasi diblokir. Buka pengaturan izin."
+                                    },
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                if (!posted) openNotificationSettings(context)
+                            }
+                        }
+                    )
+                    SettingsActionRow(
+                        icon = Icons.Outlined.Notifications,
                         title = "Pengaturan notifikasi sistem",
                         subtitle = "Buka pengaturan izin Android",
                         onClick = { openNotificationSettings(context) }
+                    )
+                    SettingsActionRow(
+                        icon = Icons.Outlined.Info,
+                        title = "Baterai & autostart",
+                        subtitle = "Buka info app agar pengingat tidak tertunda",
+                        onClick = { openAppInfoSettings(context) }
                     )
                     SettingsActionRow(
                         icon = Icons.Outlined.Notifications,
@@ -456,13 +507,24 @@ private fun hasInternet(context: Context): Boolean {
     return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
+private fun hasNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
 private fun openNotificationSettings(context: Context) {
     val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
     } else {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-            .setData(android.net.Uri.parse("package:${context.packageName}"))
+            .setData(Uri.parse("package:${context.packageName}"))
     }
+    runCatching { context.startActivity(intent) }
+}
+
+private fun openAppInfoSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        .setData(Uri.parse("package:${context.packageName}"))
     runCatching { context.startActivity(intent) }
 }
